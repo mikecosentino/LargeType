@@ -1,5 +1,4 @@
 import AppKit
-import ServiceManagement
 import SwiftUI
 
 @MainActor
@@ -7,8 +6,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem!
     private let menu = NSMenu()
     private let panel = PanelController()
-    private let settings = SettingsController()
     private var hotKey: HotKey!
+    private var settings: SettingsController!
     private var isReading = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -22,6 +21,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.delegate = self
 
         hotKey = HotKey { [weak self] in self?.toggle() }
+        settings = SettingsController(hotKey: hotKey)
         if !hotKey.register(.saved) { shortcutUnavailable(.saved) }
 
         // Needed to read the selection in other apps; macOS shows its own prompt.
@@ -48,19 +48,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if !AXIsProcessTrusted() {
             add(menu, "Allow Reading Selected Text…", #selector(openAccessibility))
         }
-        add(menu, "Settings…", #selector(openSettings))
-        add(menu, "Change Shortcut…", #selector(changeShortcut))
-        add(menu, "Open at Login", #selector(toggleLogin)).state = SMAppService.mainApp.status == .enabled ? .on : .off
+        // macOS puts a gear icon on actions named like "openSettings".
+        add(menu, "Settings…", #selector(showOptions))
         menu.addItem(.separator())
         add(menu, "Quit LargeType", #selector(quit))
     }
 
-    @discardableResult
-    private func add(_ menu: NSMenu, _ title: String, _ action: Selector) -> NSMenuItem {
+    private func add(_ menu: NSMenu, _ title: String, _ action: Selector) {
         let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
         item.target = self
         menu.addItem(item)
-        return item
     }
 
     @objc private func toggle() {
@@ -77,55 +74,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    @objc private func openSettings() { settings.show() }
+    @objc private func showOptions() { settings.show() }
 
     @objc private func openAccessibility() {
         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
     }
 
-    @objc private func toggleLogin() {
-        do {
-            if SMAppService.mainApp.status == .enabled { try SMAppService.mainApp.unregister() }
-            else { try SMAppService.mainApp.register() }
-        } catch {
-            alert("Couldn't change Open at Login", error.localizedDescription)
-        }
-    }
-
-    @objc private func changeShortcut() {
-        hotKey.unregister()
-        let old = Shortcut.saved
-        var picked = old
-        let label = NSTextField(labelWithString: old.display)
-        label.font = .systemFont(ofSize: 26, weight: .medium)
-        label.alignment = .center
-        label.frame = NSRect(x: 0, y: 0, width: 230, height: 36)
-        let box = NSAlert()
-        box.messageText = "Press the new shortcut"
-        box.informativeText = "Include ⌘, ⌥ or ⌃."
-        box.accessoryView = label
-        box.addButton(withTitle: "Save")
-        box.addButton(withTitle: "Cancel")
-        let monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
-            guard let s = Shortcut(event: event) else { return event }
-            picked = s
-            label.stringValue = s.display
-            return nil
-        }
-        NSApp.activate(ignoringOtherApps: true)
-        let save = box.runModal() == .alertFirstButtonReturn
-        if let monitor { NSEvent.removeMonitor(monitor) }
-
-        if save, hotKey.register(picked) {
-            Shortcut.saved = picked
-        } else {
-            if save { shortcutUnavailable(picked) }
-            hotKey.register(old)
-        }
-    }
-
     private func shortcutUnavailable(_ s: Shortcut) {
-        alert("\(s.display) isn't available", "Another app is using it. Pick a different one with Change Shortcut in the LargeType menu.")
+        alert("\(s.display) isn't available", "Another app is using it. Pick a different one in LargeType's settings.")
     }
 
     private func alert(_ title: String, _ detail: String) {
@@ -145,7 +101,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 func snapshot(_ text: String, to path: String, theme name: String) {
     let theme = Theme(rawValue: name) ?? .standard
     let (view, panelSize) = PanelController.makeView(text: text, source: .clipboard, theme: theme, screen: NSRect(x: 0, y: 0, width: 3840, height: 1575)) {}
-    let host = NSHostingView(rootView: name == "settings" ? AnyView(SettingsView()) : AnyView(view))
+    let host = NSHostingView(rootView: name == "settings" ? AnyView(SettingsView(model: SettingsModel(hotKey: HotKey {}))) : AnyView(view))
     let size = name == "settings" ? host.fittingSize : panelSize
     host.frame = NSRect(origin: .zero, size: size)
     let window = NSWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: false)

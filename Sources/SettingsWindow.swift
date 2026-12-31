@@ -2,23 +2,44 @@ import AppKit
 import SwiftUI
 
 struct SettingsView: View {
-    // Held here because @AppStorage missed some updates, leaving the highlight behind.
-    @State private var theme = Theme.saved
+    @ObservedObject var model: SettingsModel
 
     var body: some View {
-        let current = theme
-        HStack(spacing: 16) {
-            ForEach(Theme.allCases) { option in
-                Button {
-                    theme = option
-                    Theme.saved = option
-                } label: { card(option, selected: option == current) }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(option.name)
-                    .accessibilityAddTraits(option == current ? .isSelected : [])
+        let current = model.theme
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(spacing: 16) {
+                ForEach(Theme.allCases) { option in
+                    Button { model.pick(option) } label: { card(option, selected: option == current) }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(option.name)
+                        .accessibilityAddTraits(option == current ? .isSelected : [])
+                }
             }
+            Divider()
+            HStack {
+                Text("Shortcut")
+                Spacer()
+                Button(action: model.startRecording) {
+                    Text(model.isRecording ? "Press new keys…" : model.shortcut.display).frame(minWidth: 110)
+                }
+                .help("Click, then press the new shortcut. Esc cancels.")
+            }
+            HStack {
+                Text("Open at Login")
+                Spacer()
+                Toggle("Open at Login", isOn: Binding(get: { model.opensAtLogin }, set: { model.setOpensAtLogin($0) }))
+                    .toggleStyle(.switch)
+                    .labelsHidden()
+            }
+            // Always takes up a line, so the window doesn't need to resize.
+            Text(model.message ?? " ")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
         }
-        .padding(24)
+        .frame(width: 464)
+        .padding([.top, .horizontal], 24)
+        .padding(.bottom, 14)
         .fixedSize()
     }
 
@@ -61,21 +82,31 @@ private final class ClosableWindow: NSWindow {
 }
 
 @MainActor
-final class SettingsController {
+final class SettingsController: NSObject, NSWindowDelegate {
+    private let model: SettingsModel
     private var window: NSWindow?
 
+    init(hotKey: HotKey) { model = SettingsModel(hotKey: hotKey) }
+
     func show() {
+        model.message = nil
+        model.refresh()
         if window == nil {
-            let host = NSHostingView(rootView: SettingsView())
+            let host = NSHostingView(rootView: SettingsView(model: model))
             let w = ClosableWindow(contentRect: NSRect(origin: .zero, size: host.fittingSize),
                                    styleMask: [.titled, .closable], backing: .buffered, defer: false)
             w.title = "LargeType Settings"
             w.isReleasedWhenClosed = false
             w.contentView = host
+            w.delegate = self
             w.center()
             window = w
         }
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
     }
+
+    // Leaving the window mid-recording puts the old shortcut back.
+    func windowDidResignKey(_ notification: Notification) { model.stopRecording() }
+    func windowWillClose(_ notification: Notification) { model.stopRecording() }
 }

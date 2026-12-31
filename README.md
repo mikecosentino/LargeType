@@ -3,10 +3,10 @@
 macOS menu bar app that shows text in large, colour-coded tiles. It works with your clipboard straight away, and can read selected text if you allow it.
 
 - **⌃⌥L** or click the menu bar icon: show large type
-- Option-click or right-click the icon: menu (settings, change shortcut, open at login, quit)
+- Option-click or right-click the icon: menu (settings, quit)
 - Esc, Return, Space or a click elsewhere: close
 
-Settings has three views: Default, Dark and B&W (white text on near-black).
+Settings has three views (Default, Dark, and B&W with white text on near-black), the shortcut, and Open at Login.
 
 ## Permissions
 
