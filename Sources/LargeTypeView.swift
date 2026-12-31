@@ -10,6 +10,7 @@ struct LargeTypeView: View {
 
     let layout: TextLayout
     let source: TextSource
+    let theme: Theme
     let onDone: () -> Void
 
     var body: some View {
@@ -29,7 +30,7 @@ struct LargeTypeView: View {
             .scrollBounceBehavior(.basedOnSize)
             .padding(.bottom, Self.padding)
 
-            Rectangle().fill(Color.black.opacity(0.08)).frame(height: 1)
+            Rectangle().fill(theme.line(0.08)).frame(height: 1)
             HStack {
                 Text(caption).font(.system(size: 13)).foregroundStyle(.secondary)
                 Spacer()
@@ -37,7 +38,7 @@ struct LargeTypeView: View {
                     Text("Done")
                         .font(.system(size: 13, weight: .medium))
                         .padding(.horizontal, 16).padding(.vertical, 5)
-                        .background(Color.black.opacity(0.08), in: RoundedRectangle(cornerRadius: 6))
+                        .background(theme.line(0.08), in: RoundedRectangle(cornerRadius: 6))
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -45,9 +46,15 @@ struct LargeTypeView: View {
             .padding(.horizontal, 20)
             .frame(height: Self.footerHeight)
         }
-        .background(Color.white)
+        .background(theme.background)
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .environment(\.colorScheme, .light)
+        .overlay {
+            // Keeps the dark panels' edge visible over dark windows.
+            if theme.isDark {
+                RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.white.opacity(0.16), lineWidth: 1)
+            }
+        }
+        .environment(\.colorScheme, theme.colorScheme)
     }
 
     private var caption: String {
@@ -62,16 +69,16 @@ struct LargeTypeView: View {
             ForEach(chars.indices, id: \.self) { n in
                 Text(String(chars[n]))
                     .font(.system(size: layout.fontSize, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(CharKind(chars[n]).color)
+                    .foregroundStyle(theme.color(CharKind(chars[n])))
                     .lineLimit(1)
                     .minimumScaleFactor(0.3)
                     .frame(width: layout.cell.width, height: layout.cell.height)
                     .overlay(alignment: .leading) {
-                        if n > 0 { Rectangle().fill(Color.black.opacity(0.07)).frame(width: 1) }
+                        if n > 0 { Rectangle().fill(theme.line(0.07)).frame(width: 1) }
                     }
             }
         }
-        .background(Color(white: 0.97))
+        .background(theme.tile)
         .clipShape(RoundedRectangle(cornerRadius: min(10, layout.cell.width * 0.14), style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(chars))

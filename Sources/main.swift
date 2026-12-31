@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem!
     private let menu = NSMenu()
     private let panel = PanelController()
+    private let settings = SettingsController()
     private var hotKey: HotKey!
     private var isReading = false
 
@@ -47,6 +48,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if !AXIsProcessTrusted() {
             add(menu, "Allow Reading Selected Text…", #selector(openAccessibility))
         }
+        add(menu, "Settings…", #selector(openSettings))
         add(menu, "Change Shortcut…", #selector(changeShortcut))
         add(menu, "Open at Login", #selector(toggleLogin)).state = SMAppService.mainApp.status == .enabled ? .on : .off
         menu.addItem(.separator())
@@ -74,6 +76,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
     }
+
+    @objc private func openSettings() { settings.show() }
 
     @objc private func openAccessibility() {
         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
@@ -135,14 +139,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func quit() { NSApp.terminate(nil) }
 }
 
-/// Dev aid: LargeType --snapshot "text" out.png draws the panel to a file and exits.
+/// Dev aid: LargeType --snapshot "text" out.png [theme] draws the panel to a file and exits.
+/// The theme "settings" draws the settings window instead.
 @MainActor
-func snapshot(_ text: String, to path: String) {
-    let (view, size) = PanelController.makeView(text: text, source: .clipboard, screen: NSRect(x: 0, y: 0, width: 3840, height: 1575)) {}
-    let host = NSHostingView(rootView: view)
+func snapshot(_ text: String, to path: String, theme name: String) {
+    let theme = Theme(rawValue: name) ?? .standard
+    let (view, panelSize) = PanelController.makeView(text: text, source: .clipboard, theme: theme, screen: NSRect(x: 0, y: 0, width: 3840, height: 1575)) {}
+    let host = NSHostingView(rootView: name == "settings" ? AnyView(SettingsView()) : AnyView(view))
+    let size = name == "settings" ? host.fittingSize : panelSize
     host.frame = NSRect(origin: .zero, size: size)
     let window = NSWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: false)
-    window.appearance = NSAppearance(named: .aqua)
+    window.appearance = NSAppearance(named: theme.isDark ? .darkAqua : .aqua)
     window.contentView = host
     host.layoutSubtreeIfNeeded()
     RunLoop.main.run(until: Date().addingTimeInterval(0.3))
@@ -155,8 +162,8 @@ MainActor.assumeIsolated {
     let app = NSApplication.shared
     app.setActivationPolicy(.accessory)
     let args = CommandLine.arguments
-    if args.count == 4, args[1] == "--snapshot" {
-        snapshot(args[2], to: args[3])
+    if args.count >= 4, args[1] == "--snapshot" {
+        snapshot(args[2], to: args[3], theme: args.count > 4 ? args[4] : "")
         exit(0)
     }
     let delegate = AppDelegate()

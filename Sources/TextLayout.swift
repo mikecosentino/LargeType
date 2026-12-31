@@ -1,5 +1,4 @@
 import AppKit
-import SwiftUI
 
 enum CharKind {
     case lower, capital, number, symbol, space
@@ -10,15 +9,6 @@ enum CharKind {
         else if c.isUppercase { self = .capital }
         else if c.isLetter { self = .lower }
         else { self = .symbol }
-    }
-
-    var color: Color {
-        switch self {
-        case .lower, .space: return Color(red: 0.15, green: 0.15, blue: 0.15)
-        case .capital: return Color(red: 0.64, green: 0.47, blue: 0.33)
-        case .number: return Color(red: 1.00, green: 0.55, blue: 0.16)
-        case .symbol: return Color(red: 0.13, green: 0.47, blue: 1.00)
-        }
     }
 }
 
