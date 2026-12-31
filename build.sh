@@ -27,8 +27,13 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 </dict></plist>
 PLIST
 
-# A real identity (not ad-hoc) keeps the Accessibility permission across rebuilds.
-codesign --force --options runtime -s "Developer ID Application" "$APP"
+# A Developer ID keeps the Accessibility permission across rebuilds. Without one, sign for this Mac only.
+IDENTITY="Developer ID Application"
+if ! security find-identity -v -p codesigning | grep "$IDENTITY" >/dev/null; then
+  IDENTITY="-"
+  echo "No Developer ID certificate found; signing for this Mac only"
+fi
+codesign --force --options runtime -s "$IDENTITY" "$APP"
 echo "Built $APP"
 
 if [[ "${1:-}" == install ]]; then

@@ -56,15 +56,9 @@ To go back to clipboard only, turn the switch off.
 
 Some apps don't share their selected text directly. For those, LargeType briefly presses ⌘C and then restores your clipboard, so the text may appear in a clipboard history app.
 
-## Build
+## Build from source
 
-`./build.sh` builds `build/LargeType.app`. `./build.sh install` also copies it to `/Applications` and opens it. Needs Xcode and a Developer ID certificate.
-
-`LargeType --snapshot "text" out.png [standard|dark|blackAndWhite]` renders the panel to a file.
-
-## Release
-
-Raise both version numbers in `build.sh`, commit and push, then run `./release.sh`. It notarizes with the `menuApp-notary` keychain profile (override with `NOTARY_PROFILE`) and publishes a GitHub release.
+With Xcode installed, run `./build.sh`. The app is saved to `build/LargeType.app`.
 
 ## License
 

@@ -1,5 +1,7 @@
 #!/bin/zsh
 # Builds, notarizes and publishes a GitHub release for the version set in build.sh.
+# First raise both version numbers in build.sh, then commit and push.
+# Needs a Developer ID certificate and a notarytool keychain profile (NOTARY_PROFILE).
 set -euo pipefail
 cd "${0:A:h}"
 PROFILE="${NOTARY_PROFILE:-menuApp-notary}"
