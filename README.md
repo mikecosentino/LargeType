@@ -13,3 +13,7 @@ Reading selected text needs Accessibility permission in System Settings → Priv
 `./build.sh` builds `build/LargeType.app`. `./build.sh install` also copies it to `/Applications` and opens it. Needs Xcode and a Developer ID certificate.
 
 `LargeType --snapshot "text" out.png` renders the panel to a file.
+
+## Release
+
+Raise both version numbers in `build.sh`, commit and push, then run `./release.sh`. It notarizes with the `menuApp-notary` keychain profile (override with `NOTARY_PROFILE`) and publishes a GitHub release.
