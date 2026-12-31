@@ -1,6 +1,6 @@
 # LargeType
 
-macOS menu bar app that shows the selected text (or the clipboard, if nothing is selected) in large, colour-coded tiles.
+macOS menu bar app that shows text in large, colour-coded tiles. It works with your clipboard straight away, and can read selected text if you allow it.
 
 - **⌃⌥L** or click the menu bar icon: show large type
 - Option-click or right-click the icon: menu (settings, change shortcut, open at login, quit)
@@ -8,7 +8,30 @@ macOS menu bar app that shows the selected text (or the clipboard, if nothing is
 
 Settings has three views: Default, Dark and B&W (white text on near-black).
 
-Reading selected text needs Accessibility permission in System Settings → Privacy & Security.
+## Permissions
+
+**No permissions needed:** copy some text, then press ⌃⌥L. LargeType shows whatever is on your clipboard.
+
+**Optional, with Accessibility permission:** select text in any app and press ⌃⌥L, without copying it first. If nothing is selected, LargeType still shows your clipboard.
+
+### Turn on selected text
+
+LargeType asks for this the first time it opens. You can click **Open System Settings** in that prompt and go to step 3, or start from the beginning:
+
+1. Open **System Settings** from the Apple menu.
+2. Click **Privacy & Security** in the sidebar, then **Accessibility**.
+3. If **LargeType** is in the list, turn on its switch and skip to step 6.
+4. If it isn't, click the **+** button below the list. Enter your password or use Touch ID if asked.
+5. Open the **Applications** folder, choose **LargeType** and click **Open**. Make sure its switch is on.
+6. Select some text in any app and press ⌃⌥L.
+
+You can also get to the Accessibility list by Option-clicking the menu bar icon and choosing **Allow Reading Selected Text…**. That item disappears once permission is on.
+
+If it still only shows your clipboard, quit LargeType and open it again. If that doesn't help, select LargeType in the list, click **−** to remove it, then add it again from step 4.
+
+To go back to clipboard only, turn the switch off.
+
+Some apps don't share their selected text directly. For those, LargeType briefly presses ⌘C and then restores your clipboard, so the text may appear in a clipboard history app.
 
 ## Build
 
